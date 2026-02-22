@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { authService } from '../services/authService.js';
+import { Button } from '../components/ui/Button.jsx';
+import { Input } from '../components/ui/Input.jsx';
+import { Label } from '../components/ui/Label.jsx';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/Card.jsx';
 
 export default function Login() {
   const [isEmployee, setIsEmployee] = useState(false);
@@ -93,163 +97,166 @@ export default function Login() {
 
   if (isEmployee && step === 'setPassword') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-primary-50 px-4">
-        <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
-            <h1 className="text-2xl font-bold text-slate-900 mb-1">Set your password</h1>
-            <p className="text-slate-500 text-sm mb-6">
-              You’re logging in for the first time. Choose a password (min 8 characters). You’ll use it next time you sign in.
-            </p>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-surface px-4 py-8">
+        <Link to="/" className="mb-4 text-sm font-medium text-ink-muted hover:text-ink">← Back to home</Link>
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>Set your password</CardTitle>
+            <CardDescription>
+              First time signing in. Choose a password (min 8 characters) to use next time.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
             <form onSubmit={handleSetPassword} className="space-y-4">
               {error && (
-                <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
+                  {error}
+                </div>
               )}
-              <div>
-                <label htmlFor="newPassword" className="block text-sm font-medium text-slate-700 mb-1">
-                  Password
-                </label>
-                <input
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">Password</Label>
+                <Input
                   id="newPassword"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
                   minLength={8}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                   placeholder="Min 8 characters"
                 />
               </div>
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700 mb-1">
-                  Confirm password
-                </label>
-                <input
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">Confirm password</Label>
+                <Input
                   id="confirmPassword"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   minLength={8}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-2.5 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50"
-              >
+              <Button type="submit" disabled={loading} className="w-full">
                 {loading ? 'Setting password...' : 'Set password & sign in'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                onClick={() => { setStep('login'); setError(''); setNewPassword(''); setConfirmPassword(''); }}
-                className="w-full py-2 text-slate-500 hover:text-slate-700 text-sm"
+                variant="ghost"
+                className="w-full"
+                onClick={() => {
+                  setStep('login');
+                  setError('');
+                  setNewPassword('');
+                  setConfirmPassword('');
+                }}
               >
                 Back to login
-              </button>
+              </Button>
             </form>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-primary-50 px-4">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
-          <h1 className="text-2xl font-bold text-slate-900 mb-1">Sign in</h1>
-          <div className="flex gap-2 mb-6">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-surface px-4 py-8">
+      <Link to="/" className="mb-4 text-sm font-medium text-ink-muted hover:text-ink">← Back to home</Link>
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>Sign in</CardTitle>
+          <div className="flex gap-2 pt-2">
             <button
               type="button"
-              onClick={() => { setIsEmployee(false); setStep('login'); setError(''); }}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                !isEmployee ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-600'
+              onClick={() => {
+                setIsEmployee(false);
+                setStep('login');
+                setError('');
+              }}
+              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
+                !isEmployee ? 'bg-primary-600 text-white' : 'bg-stone-100 text-ink-muted hover:bg-stone-200'
               }`}
             >
               Organization
             </button>
             <button
               type="button"
-              onClick={() => { setIsEmployee(true); setStep('login'); setError(''); }}
-              className={`flex-1 py-2 rounded-lg text-sm font-medium ${
-                isEmployee ? 'bg-primary-600 text-white' : 'bg-slate-100 text-slate-600'
+              onClick={() => {
+                setIsEmployee(true);
+                setStep('login');
+                setError('');
+              }}
+              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
+                isEmployee ? 'bg-primary-600 text-white' : 'bg-stone-100 text-ink-muted hover:bg-stone-200'
               }`}
             >
               Employee
             </button>
           </div>
+        </CardHeader>
+        <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
+                {error}
+              </div>
             )}
             {isEmployee && (
-              <div>
-                <label htmlFor="organizationEmail" className="block text-sm font-medium text-slate-700 mb-1">
-                  Organization email
-                </label>
-                <input
+              <div className="space-y-2">
+                <Label htmlFor="organizationEmail">Organization email</Label>
+                <Input
                   id="organizationEmail"
                   type="email"
                   value={organizationEmail}
                   onChange={(e) => setOrganizationEmail(e.target.value)}
                   required
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                   placeholder="admin@company.com"
                 />
               </div>
             )}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
-                {isEmployee ? 'Your email' : 'Email'}
-              </label>
-              <input
+            <div className="space-y-2">
+              <Label htmlFor="email">{isEmployee ? 'Your email' : 'Email'}</Label>
+              <Input
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 placeholder={isEmployee ? 'you@company.com' : 'org@company.com'}
               />
             </div>
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">
+            <div className="space-y-2">
+              <Label htmlFor="password">
                 {isEmployee ? 'Password (leave blank first time)' : 'Password'}
-              </label>
-              <input
+              </Label>
+              <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required={!isEmployee}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 placeholder={isEmployee ? 'First time? Leave blank' : ''}
               />
               {isEmployee && (
-                <p className="mt-1 text-xs text-slate-500">
-                  First time? Enter only organization email and your email, then we’ll ask you to set a password. Next time, enter your password here.
+                <p className="text-xs text-ink-muted">
+                  First time? Enter org email and your email only; we’ll ask you to set a password.
                 </p>
               )}
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-2.5 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50"
-            >
+            <Button type="submit" disabled={loading} className="w-full">
               {loading ? 'Signing in...' : 'Sign in'}
-            </button>
+            </Button>
           </form>
           {!isEmployee && (
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-sm text-ink-muted">
               No account?{' '}
               <Link to="/register" className="text-primary-600 hover:underline">
                 Register organization
               </Link>
             </p>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

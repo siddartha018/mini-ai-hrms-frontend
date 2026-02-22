@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { dashboardService } from '../services/dashboardService.js';
 import { Link } from 'react-router-dom';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card.jsx';
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
@@ -10,7 +11,10 @@ export default function Dashboard() {
   useEffect(() => {
     dashboardService
       .getStats()
-      .then(({ data }) => setStats(data))
+      .then((res) => {
+        const data = res.data?.data ?? res.data;
+        setStats(data && typeof data === 'object' ? data : null);
+      })
       .catch(() => setError('Failed to load dashboard'))
       .finally(() => setLoading(false));
   }, []);
@@ -18,117 +22,155 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="animate-pulse text-slate-500">Loading dashboard...</div>
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
       </div>
     );
   }
 
-  if (error || !stats) {
+  const s = stats || {};
+  const totalEmployees = s.totalEmployees ?? 0;
+  const activeEmployees = s.activeEmployees ?? 0;
+  const assignedTasks = s.assignedTasks ?? s.totalTasks ?? 0;
+  const completedTasks = s.completedTasks ?? 0;
+  const completionRate = s.completionRate ?? 0;
+  const avgScore = s.averageProductivityScore ?? 0;
+  const highPerformers = Array.isArray(s.highPerformers) ? s.highPerformers : [];
+
+  if (error) {
     return (
-      <div className="rounded-lg bg-red-50 text-red-700 p-4">
-        {error || 'No data'}
+      <div className="space-y-6">
+        <h1 className="page-title">Dashboard</h1>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
+          {error}
+        </div>
       </div>
     );
   }
 
-  const cards = [
-    { label: 'Total employees', value: stats.totalEmployees, href: '/employees' },
-    { label: 'Active employees', value: stats.activeEmployees },
-    { label: 'Tasks assigned', value: stats.assignedTasks ?? stats.totalTasks },
-    { label: 'Tasks completed', value: stats.completedTasks },
-    { label: 'Completion rate', value: `${stats.completionRate}%` },
-    {
-      label: 'Avg productivity score',
-      value: stats.averageProductivityScore ?? 0,
-      sub: '/ 100',
-    },
+  const statCards = [
+    { label: 'Total employees', value: totalEmployees, href: '/employees' },
+    { label: 'Active employees', value: activeEmployees },
+    { label: 'Tasks assigned', value: assignedTasks },
+    { label: 'Tasks completed', value: completedTasks },
+    { label: 'Completion rate', value: `${completionRate}%` },
+    { label: 'Avg productivity score', value: avgScore, sub: '/ 100' },
   ];
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-slate-900 mb-6">Dashboard</h1>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-        {cards.map((c) => (
-          <div
-            key={c.label}
-            className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm"
-          >
-            {c.href ? (
-              <Link to={c.href} className="block group">
-                <p className="text-sm font-medium text-slate-500 mb-1">{c.label}</p>
-                <p className="text-2xl font-bold text-slate-900 group-hover:text-primary-600">
-                  {c.value}
-                  {c.sub ?? ''}
-                </p>
-              </Link>
-            ) : (
-              <>
-                <p className="text-sm font-medium text-slate-500 mb-1">{c.label}</p>
-                <p className="text-2xl font-bold text-slate-900">
-                  {c.value}
-                  {c.sub ?? ''}
-                </p>
-              </>
-            )}
-          </div>
-        ))}
+    <div className="space-y-8">
+      <div>
+        <h1 className="page-title">Dashboard</h1>
+        <p className="page-subtitle">Overview of your organization</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Productivity overview</h2>
-          <div className="h-48 flex items-end gap-2">
-            <div
-              className="flex-1 bg-primary-100 rounded-t min-h-[20%]"
-              style={{
-                height: `${Math.min(100, (stats.completionRate || 0) * 1.2)}%`,
-              }}
-              title="Completion rate"
-            />
-            <div
-              className="flex-1 bg-primary-200 rounded-t min-h-[20%]"
-              style={{
-                height: `${Math.min(100, (stats.averageProductivityScore || 0) * 1.2)}%`,
-              }}
-              title="Avg productivity"
-            />
-          </div>
-          <div className="flex gap-4 mt-2 text-xs text-slate-500">
-            <span>Completion %</span>
-            <span>Avg score</span>
-          </div>
+      {/* Key metrics */}
+      <section>
+        <h2 className="mb-4 font-display text-lg font-semibold text-ink">Key metrics</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {statCards.map((c) => (
+            <div key={c.label}>
+              {c.href ? (
+                <Link to={c.href} className="block group">
+                  <Card className="card-hover h-full border-stone-200 bg-white">
+                    <CardContent className="p-6">
+                      <p className="text-sm font-semibold text-stone-600">{c.label}</p>
+                      <p className="mt-1 font-display text-2xl font-bold tracking-tight text-stone-900 group-hover:text-primary-600">
+                        {c.value}
+                        {c.sub ?? ''}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ) : (
+                <Card className="h-full border-stone-200 bg-white">
+                  <CardContent className="p-6">
+                    <p className="text-sm font-semibold text-stone-600">{c.label}</p>
+                    <p className="mt-1 font-display text-2xl font-bold tracking-tight text-stone-900">
+                      {c.value}
+                      {c.sub ?? ''}
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          ))}
         </div>
+      </section>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Top 3 performers</h2>
-          {stats.highPerformers?.length > 0 ? (
-            <ul className="space-y-3">
-              {stats.highPerformers.map((p, i) => (
-                <li
-                  key={p.id}
-                  className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 h-6 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-sm font-medium">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <p className="font-medium text-slate-900">{p.name}</p>
-                      <p className="text-sm text-slate-500">{p.department}</p>
-                    </div>
-                  </div>
-                  <span className="font-semibold text-primary-600">
-                    {p.productivityScore ?? 0}
+      {/* Analytics */}
+      <section>
+        <h2 className="mb-4 font-display text-lg font-semibold text-ink">Analytics</h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card className="border-stone-200 bg-white">
+            <CardHeader>
+              <CardTitle>Productivity overview</CardTitle>
+              <p className="card-description">Completion rate vs average score</p>
+            </CardHeader>
+            <CardContent>
+              <div className="flex h-52 items-end gap-4">
+                <div className="flex flex-1 flex-col items-center gap-2">
+                  <div
+                    className="w-full rounded-t bg-primary-500 transition-all"
+                    style={{
+                      height: `${Math.max(8, Math.min(100, (completionRate || 0) * 1.2))}%`,
+                    }}
+                    title={`Completion: ${completionRate}%`}
+                  />
+                  <span className="text-xs font-semibold text-stone-600">
+                    {completionRate}%
                   </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-slate-500 text-sm">No productivity data yet.</p>
-          )}
+                  <span className="text-xs text-stone-500">Completion</span>
+                </div>
+                <div className="flex flex-1 flex-col items-center gap-2">
+                  <div
+                    className="w-full rounded-t bg-primary-600 transition-all"
+                    style={{
+                      height: `${Math.max(8, Math.min(100, (avgScore || 0) * 1.2))}%`,
+                    }}
+                    title={`Avg score: ${avgScore}`}
+                  />
+                  <span className="text-xs font-semibold text-stone-600">{avgScore}</span>
+                  <span className="text-xs text-stone-500">Avg score</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-stone-200 bg-white">
+            <CardHeader>
+              <CardTitle>Top performers</CardTitle>
+              <p className="card-description">By productivity score</p>
+            </CardHeader>
+            <CardContent>
+              {highPerformers.length > 0 ? (
+                <ul className="space-y-3">
+                  {highPerformers.map((p, i) => (
+                    <li
+                      key={p.id}
+                      className="flex items-center justify-between border-b border-stone-100 py-3 last:border-0"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 font-display text-sm font-bold text-primary-700">
+                          {i + 1}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-stone-900">{p.name}</p>
+                          <p className="text-sm text-stone-600">{p.department}</p>
+                        </div>
+                      </div>
+                      <span className="font-display font-bold text-primary-600">
+                        {p.productivityScore ?? 0}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-4 text-sm text-stone-600">No productivity data yet.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

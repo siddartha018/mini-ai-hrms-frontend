@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
 import { employeeService } from '../services/employeeService.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { Button } from './ui/Button.jsx';
+import { Input } from './ui/Input.jsx';
+import { Label } from './ui/Label.jsx';
 
 export default function EmployeeModal({ employee, onClose, onSaved }) {
+  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('');
@@ -36,102 +41,94 @@ export default function EmployeeModal({ employee, onClose, onSaved }) {
       ? employeeService.update(employee.id, payload)
       : employeeService.create(payload);
     promise
-      .then(() => onSaved())
+      .then(() => {
+        showToast(isEdit ? 'Employee updated' : 'Employee added');
+        onSaved();
+      })
       .catch((err) => setError(err.response?.data?.message || 'Failed to save'))
       .finally(() => setLoading(false));
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">
-          {isEdit ? 'Edit employee' : 'Add employee'}
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-4 backdrop-blur-sm">
+      <div className="card w-full max-w-md shadow-soft-hover">
+        <div className="card-header">
+          <h2 className="card-title">{isEdit ? 'Edit employee' : 'Add employee'}</h2>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 pb-6">
           {error && (
-            <div className="p-2 rounded bg-red-50 text-red-700 text-sm">{error}</div>
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
+              {error}
+            </div>
           )}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Name</label>
-            <input
+          <div className="space-y-2">
+            <Label>Name</Label>
+            <Input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-            <input
+          <div className="space-y-2">
+            <Label>Email</Label>
+            <Input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               disabled={isEdit}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 disabled:bg-slate-100"
+              className="disabled:bg-stone-100"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Role</label>
-            <input
+          <div className="space-y-2">
+            <Label>Role</Label>
+            <Input
               type="text"
               value={role}
               onChange={(e) => setRole(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Department</label>
-            <input
+          <div className="space-y-2">
+            <Label>Department</Label>
+            <Input
               type="text"
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Skills (comma-separated)
-            </label>
-            <input
+          <div className="space-y-2">
+            <Label>Skills (comma-separated)</Label>
+            <Input
               type="text"
               value={skills}
               onChange={(e) => setSkills(e.target.value)}
               placeholder="React, Node, SQL"
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              {isEdit ? 'New password (leave blank to keep current)' : 'Initial password (optional, min 8 characters — lets employee sign in)'}
-            </label>
-            <input
+          <div className="space-y-2">
+            <Label>
+              {isEdit
+                ? 'New password (leave blank to keep current)'
+                : 'Initial password (optional, min 8 — lets employee sign in)'}
+            </Label>
+            <Input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={8}
               placeholder={isEdit ? '••••••••' : 'Optional'}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
           <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
-            >
+            <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={loading} className="flex-1">
               {loading ? 'Saving...' : isEdit ? 'Update' : 'Create'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -1,15 +1,19 @@
 import { useState, useEffect } from 'react';
 import { employeeService } from '../services/employeeService.js';
 import { useMetaMask } from '../hooks/useMetaMask.js';
+import { useToast } from '../context/ToastContext.jsx';
 import EmployeeModal from '../components/EmployeeModal.jsx';
+import { Button } from '../components/ui/Button.jsx';
+import { Card } from '../components/ui/Card.jsx';
 
 export default function Employees() {
+  const { showToast } = useToast();
   const [list, setList] = useState({ items: [], total: 0, page: 1, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const { account, connect, disconnect, error: walletError, isMumbai } = useMetaMask();
+  const { account, connect, disconnect, error: walletError } = useMetaMask();
 
   const fetch = (page = 1) => {
     setLoading(true);
@@ -48,7 +52,10 @@ export default function Employees() {
     if (!window.confirm('Delete this employee?')) return;
     employeeService
       .delete(id)
-      .then(() => fetch(list.page))
+      .then(() => {
+        showToast('Employee removed');
+        fetch(list.page);
+      })
       .catch(() => setError('Delete failed'));
   };
 
@@ -59,144 +66,134 @@ export default function Employees() {
     }
     employeeService
       .updateWallet(emp.id, account)
-      .then(() => fetch(list.page))
+      .then(() => {
+        showToast('Wallet linked');
+        fetch(list.page);
+      })
       .catch(() => setError('Failed to save wallet'));
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Employees</h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="page-title">Employees</h1>
+          <p className="page-subtitle">Manage your team</p>
+        </div>
         <div className="flex items-center gap-3">
           {walletError && (
-            <span className="text-sm text-red-600">{walletError}</span>
+            <span className="text-sm font-semibold text-red-600">{walletError}</span>
           )}
           {account ? (
             <>
-              <span className="text-sm text-slate-600 truncate max-w-[140px]" title={account}>
+              <span className="max-w-[140px] truncate text-sm text-ink-muted" title={account}>
                 {account.slice(0, 6)}...{account.slice(-4)}
               </span>
-              <button
-                type="button"
-                onClick={disconnect}
-                className="text-sm text-slate-500 hover:text-slate-700"
-              >
+              <Button variant="ghost" size="sm" onClick={disconnect}>
                 Disconnect
-              </button>
+              </Button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={connect}
-              className="px-3 py-1.5 text-sm bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300"
-            >
+            <Button variant="secondary" size="sm" onClick={connect}>
               Connect MetaMask
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={handleCreate}
-            className="px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700"
-          >
-            Add employee
-          </button>
+          <Button onClick={handleCreate}>Add employee</Button>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
+          {error}
+        </div>
       )}
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <Card className="overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-slate-500">Loading...</div>
+          <div className="flex items-center justify-center p-12">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+          </div>
         ) : list.items.length === 0 ? (
-          <div className="p-12 text-center text-slate-500">No employees yet.</div>
+          <div className="p-12 text-center text-ink-muted">No employees yet.</div>
         ) : (
-          <table className="w-full">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-700">Name</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-700">Email</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-700">Role</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-700">Department</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-700">Wallet</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-slate-700">Score</th>
-                <th className="text-right py-3 px-4 text-sm font-medium text-slate-700">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.items.map((emp) => (
-                <tr key={emp.id} className="border-b border-slate-100 hover:bg-slate-50/50">
-                  <td className="py-3 px-4 font-medium text-slate-900">{emp.name}</td>
-                  <td className="py-3 px-4 text-slate-600">{emp.email}</td>
-                  <td className="py-3 px-4 text-slate-600">{emp.role}</td>
-                  <td className="py-3 px-4 text-slate-600">{emp.department}</td>
-                  <td className="py-3 px-4">
-                    {emp.walletAddress ? (
-                      <span className="text-xs text-slate-500 truncate max-w-[120px] block" title={emp.walletAddress}>
-                        {emp.walletAddress.slice(0, 6)}...{emp.walletAddress.slice(-4)}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => linkWallet(emp)}
-                        className="text-xs text-primary-600 hover:underline"
-                      >
-                        {account ? 'Link this wallet' : 'Connect & link'}
-                      </button>
-                    )}
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="font-medium text-primary-600">
-                      {emp.productivityScore != null ? emp.productivityScore : '-'}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(emp)}
-                      className="text-primary-600 text-sm hover:underline mr-2"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(emp.id)}
-                      className="text-red-600 text-sm hover:underline"
-                    >
-                      Delete
-                    </button>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="border-b border-stone-200 bg-stone-50/80">
+                <tr>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-ink">Name</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-ink">Email</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-ink">Role</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-ink">Department</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-ink">Wallet</th>
+                  <th className="px-4 py-3 text-left text-sm font-semibold text-ink">Score</th>
+                  <th className="px-4 py-3 text-right text-sm font-semibold text-ink">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {list.totalPages > 1 && (
-          <div className="flex justify-center gap-2 py-3 border-t border-slate-200">
-            <button
-              type="button"
-              disabled={list.page <= 1}
-              onClick={() => fetch(list.page - 1)}
-              className="px-3 py-1 rounded border border-slate-300 text-sm disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <span className="px-3 py-1 text-sm text-slate-600">
-              {list.page} / {list.totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={list.page >= list.totalPages}
-              onClick={() => fetch(list.page + 1)}
-              className="px-3 py-1 rounded border border-slate-300 text-sm disabled:opacity-50"
-            >
-              Next
-            </button>
+              </thead>
+              <tbody>
+                {list.items.map((emp) => (
+                  <tr key={emp.id} className="border-b border-stone-100 transition-colors hover:bg-stone-50/50">
+                    <td className="px-4 py-3 font-semibold text-ink">{emp.name}</td>
+                    <td className="px-4 py-3 text-ink-muted">{emp.email}</td>
+                    <td className="px-4 py-3 text-ink-muted">{emp.role}</td>
+                    <td className="px-4 py-3 text-ink-muted">{emp.department}</td>
+                    <td className="px-4 py-3">
+                      {emp.walletAddress ? (
+                        <span className="block max-w-[120px] truncate text-xs text-ink-muted" title={emp.walletAddress}>
+                          {emp.walletAddress.slice(0, 6)}...{emp.walletAddress.slice(-4)}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => linkWallet(emp)}
+                          className="text-xs font-semibold text-primary-600 hover:underline"
+                        >
+                          {account ? 'Link this wallet' : 'Connect & link'}
+                        </button>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="font-display font-semibold text-primary-600">
+                        {emp.productivityScore != null ? emp.productivityScore : '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button variant="ghost" size="sm" onClick={() => handleEdit(emp)}>
+                        Edit
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleDelete(emp.id)}>
+                        Delete
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
+        {list.totalPages > 1 && (
+          <div className="flex items-center justify-center gap-2 border-t border-stone-200 py-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={list.page <= 1}
+              onClick={() => fetch(list.page - 1)}
+            >
+              Previous
+            </Button>
+            <span className="px-3 text-sm font-medium text-ink-muted">
+              {list.page} / {list.totalPages}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={list.page >= list.totalPages}
+              onClick={() => fetch(list.page + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        )}
+      </Card>
 
       {modalOpen && (
         <EmployeeModal

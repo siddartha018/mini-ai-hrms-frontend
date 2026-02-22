@@ -1,8 +1,14 @@
 import { useState, useEffect } from 'react';
 import { taskService } from '../services/taskService.js';
 import { TASK_PRIORITY } from '../utils/constants.js';
+import { useToast } from '../context/ToastContext.jsx';
+import { Button } from './ui/Button.jsx';
+import { Input, Textarea } from './ui/Input.jsx';
+import { Label } from './ui/Label.jsx';
+import { Select } from './ui/Select.jsx';
 
 export default function TaskModal({ task, employees, onClose, onSaved }) {
+  const { showToast } = useToast();
   const [assignedToId, setAssignedToId] = useState('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -32,28 +38,32 @@ export default function TaskModal({ task, employees, onClose, onSaved }) {
       ? taskService.update(task.id, payload)
       : taskService.create(payload);
     promise
-      .then(() => onSaved())
+      .then(() => {
+        showToast(isEdit ? 'Task updated' : 'Task created');
+        onSaved();
+      })
       .catch((err) => setError(err.response?.data?.message || 'Failed to save'))
       .finally(() => setLoading(false));
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
-        <h2 className="text-lg font-semibold text-slate-900 mb-4">
-          {isEdit ? 'Edit task' : 'Create task'}
-        </h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 p-4 backdrop-blur-sm">
+      <div className="card w-full max-w-md shadow-soft-hover">
+        <div className="card-header">
+          <h2 className="card-title">{isEdit ? 'Edit task' : 'Create task'}</h2>
+        </div>
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 pb-6">
           {error && (
-            <div className="p-2 rounded bg-red-50 text-red-700 text-sm">{error}</div>
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
+              {error}
+            </div>
           )}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Assigned to</label>
-            <select
+          <div className="space-y-2">
+            <Label>Assigned to</Label>
+            <Select
               value={assignedToId}
               onChange={(e) => setAssignedToId(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             >
               <option value="">Select employee</option>
               {employees.map((emp) => (
@@ -61,56 +71,45 @@ export default function TaskModal({ task, employees, onClose, onSaved }) {
                   {emp.name} ({emp.department})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Title</label>
-            <input
+          <div className="space-y-2">
+            <Label>Title</Label>
+            <Input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
-            <textarea
+          <div className="space-y-2">
+            <Label>Description</Label>
+            <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Priority</label>
-            <select
+          <div className="space-y-2">
+            <Label>Priority</Label>
+            <Select
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500"
             >
               {TASK_PRIORITY.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50"
-            >
+            <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={loading} className="flex-1">
               {loading ? 'Saving...' : isEdit ? 'Update' : 'Create'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>
